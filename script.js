@@ -101,6 +101,21 @@ function showToast(message) {
   toastTimeout = window.setTimeout(() => toast.classList.remove("show"), 3000);
 }
 
+function notifyExtensionOfFocusState() {
+  window.postMessage({
+    source: "devflow",
+    type: "focus-state",
+    active: Boolean(sessionStarted && timerInterval && timerPhase === "focus")
+  }, window.location.origin === "null" ? "*" : window.location.origin);
+}
+
+window.addEventListener("message", event => {
+  if (event.source !== window || event.origin !== window.location.origin) return;
+  if (event.data && event.data.source === "devflow-extension" && event.data.type === "tab-blocked") {
+    showToast("Đang tập trung: không thể mở hoặc chuyển sang tab khác.");
+  }
+});
+
 function renderTasks() {
   const tasks = todayTasks();
   taskList.replaceChildren();
@@ -299,6 +314,7 @@ async function playNotificationSound() {
 
 function beginBreak() {
   timerPhase = "break";
+  notifyExtensionOfFocusState();
   breakRemaining = BREAK_DURATION_SECONDS;
   focusSecondsSinceBreak = 0;
   pauseFocusVideo();
@@ -311,6 +327,7 @@ function beginBreak() {
 
 function finishBreak() {
   timerPhase = "focus";
+  notifyExtensionOfFocusState();
   breakRemaining = 0;
   const task = state.tasks.find(item => item.id === activeTaskId);
   timerTask.textContent = task ? task.title : "Đang tiếp tục phiên";
@@ -370,6 +387,7 @@ function startTimer() {
   if (timerInterval) {
     window.clearInterval(timerInterval);
     timerInterval = null;
+    notifyExtensionOfFocusState();
     pauseFocusVideo();
     setTimerRunning(false);
     return;
@@ -403,12 +421,14 @@ function startTimer() {
     }
     updateTimer();
   }, 1000);
+  notifyExtensionOfFocusState();
 }
 
 function resetTimer() {
   if (timerInterval) window.clearInterval(timerInterval);
   timerInterval = null;
   sessionStarted = false;
+  notifyExtensionOfFocusState();
   timerPhase = "focus";
   focusSecondsSinceBreak = 0;
   breakRemaining = 0;
@@ -448,6 +468,7 @@ function completeSession() {
     return;
   }
   sessionStarted = false;
+  notifyExtensionOfFocusState();
   timerPhase = "focus";
   breakRemaining = 0;
   pauseFocusVideo();
@@ -604,6 +625,7 @@ function initialize() {
   if (localStorage.getItem("devflow-theme") === "light") document.body.classList.add("light-theme");
   updateTimer();
   render();
+  notifyExtensionOfFocusState();
   initializeFocusVideo();
 }
 
