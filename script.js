@@ -105,6 +105,7 @@ function createInitialState() {
     tasks: [],
     xp: 0,
     sessions: [],
+    sessionTotals: { count: 0, minutes: 0 },
     streak: 0,
     lastFocusDate: null,
     goals: [],
@@ -120,6 +121,11 @@ function loadState() {
       tasks: saved.tasks.filter(task => task && typeof task.id === "string" && typeof task.title === "string"),
       xp: Number.isFinite(saved.xp) && saved.xp >= 0 ? saved.xp : 0,
       sessions: saved.sessions.filter(session => session && typeof session.date === "string"),
+      sessionTotals: saved.sessionTotals &&
+        Number.isSafeInteger(saved.sessionTotals.count) && saved.sessionTotals.count >= 0 &&
+        Number.isSafeInteger(saved.sessionTotals.minutes) && saved.sessionTotals.minutes >= 0
+        ? { count: saved.sessionTotals.count, minutes: saved.sessionTotals.minutes }
+        : { count: 0, minutes: 0 },
       streak: Number.isInteger(saved.streak) && saved.streak >= 0 ? saved.streak : 0,
       lastFocusDate: typeof saved.lastFocusDate === "string" ? saved.lastFocusDate : null,
       goals: Array.isArray(saved.goals)
@@ -169,6 +175,8 @@ let sessionStarted = false;
 let timerPhase = "focus";
 let timerRemaining = 25 * 60;
 let timerDuration = 25 * 60;
+let sessionCleanupDate = localDateKey(new Date());
+let sessionCleanupTimer = null;
 let focusSecondsSinceBreak = 0;
 let breakRemaining = 0;
 let audioContext = null;
@@ -199,6 +207,81 @@ function saveState() {
     showToast("Không thể lưu dữ liệu. Kiểm tra dung lượng trình duyệt nhé.");
     return false;
   }
+}
+
+function cleanupPreviousDayData() {
+  const today = localDateKey(new Date());
+  const expiredSessions = [];
+  const retainedSessions = [];
+  state.sessions.forEach(session => {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(session.date) && session.date < today) {
+      expiredSessions.push(session);
+    } else {
+      retainedSessions.push(session);
+    }
+  });
+  const isExpiredTask = task => /^\d{4}-\d{2}-\d{2}$/.test(task.date) && task.date < today;
+  const expiredTasks = state.tasks.filter(task =>
+    isExpiredTask(task) && !(sessionStarted && task.id === activeTaskId)
+  );
+  const activeTaskWasRemoved = Boolean(
+    activeTaskId && !sessionStarted && expiredTasks.some(task => task.id === activeTaskId)
+  );
+  if (expiredSessions.length === 0 && expiredTasks.length === 0) return false;
+
+  state.sessions = retainedSessions;
+  const expiredTaskIds = new Set(expiredTasks.map(task => task.id));
+  state.tasks = state.tasks.filter(task => !expiredTaskIds.has(task.id));
+  state.sessionTotals.count += expiredSessions.length;
+  state.sessionTotals.minutes += expiredSessions.reduce(
+    (total, session) => total + (Number.isFinite(session.minutes) && session.minutes > 0 ? session.minutes : 0),
+    0
+  );
+  if (activeTaskWasRemoved) {
+    activeTaskId = null;
+    resetTimer();
+  }
+  saveState();
+  return true;
+}
+
+function updateDateLabels() {
+  const now = new Date();
+  $("#today-date").textContent = new Intl.DateTimeFormat("vi-VN", {
+    weekday: "long",
+    day: "numeric",
+    month: "long"
+  }).format(now);
+  $("#date-pill").textContent = new Intl.DateTimeFormat("vi-VN", { day: "2-digit", month: "2-digit" }).format(now);
+}
+
+function checkSessionDateRollover() {
+  const today = localDateKey(new Date());
+  if (today === sessionCleanupDate) return;
+
+  sessionCleanupDate = today;
+  cleanupPreviousDayData();
+  updateDateLabels();
+  render();
+}
+
+function scheduleSessionCleanup() {
+  if (sessionCleanupTimer) window.clearTimeout(sessionCleanupTimer);
+  const now = new Date();
+  const nextMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  sessionCleanupTimer = window.setTimeout(() => {
+    checkSessionDateRollover();
+    scheduleSessionCleanup();
+  }, nextMidnight.getTime() - now.getTime() + 50);
+}
+
+function startSessionCleanupScheduler() {
+  cleanupPreviousDayData();
+  sessionCleanupDate = localDateKey(new Date());
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) checkSessionDateRollover();
+  });
+  scheduleSessionCleanup();
 }
 
 function formatDuration(seconds) {
@@ -582,6 +665,7 @@ function resetTimer() {
 function abortFocusSession() {
   if (!sessionStarted || timerRemaining <= 0) {
     resetTimer();
+    cleanupPreviousDayData();
     return;
   }
   const confirmed = window.confirm("Bỏ phiên này sẽ không nhận XP thưởng và bị trừ tối đa 5 XP. Bạn có chắc không?");
@@ -596,6 +680,7 @@ function applyFocusSessionPenalty() {
   state.xp -= lostXp;
   saveState();
   resetTimer();
+  cleanupPreviousDayData();
   render();
   return lostXp;
 }
@@ -634,6 +719,7 @@ function completeSession() {
     state.lastFocusDate = today;
   }
   saveState();
+  cleanupPreviousDayData();
   timerRemaining = 0;
   updateTimer();
   timerCaption.textContent = "PHIÊN HOÀN THÀNH";
@@ -794,9 +880,12 @@ function renderDietMenu() {
 function getGoalProgress(goal) {
   if (goal.metric === "xp") return state.xp;
   if (goal.metric === "minutes") {
-    return state.sessions.reduce((total, session) => total + (Number.isFinite(session.minutes) ? session.minutes : 0), 0);
+    return state.sessionTotals.minutes + state.sessions.reduce(
+      (total, session) => total + (Number.isFinite(session.minutes) ? session.minutes : 0),
+      0
+    );
   }
-  return state.sessions.length;
+  return state.sessionTotals.count + state.sessions.length;
 }
 
 function renderGoals() {
@@ -1077,10 +1166,9 @@ $("#theme-toggle").addEventListener("click", () => {
 });
 
 function initialize() {
-  const now = new Date();
-  $("#today-date").textContent = new Intl.DateTimeFormat("vi-VN", { weekday: "long", day: "numeric", month: "long" }).format(now);
-  $("#date-pill").textContent = new Intl.DateTimeFormat("vi-VN", { day: "2-digit", month: "2-digit" }).format(now);
+  updateDateLabels();
   if (localStorage.getItem("devflow-theme") === "light") document.body.classList.add("light-theme");
+  startSessionCleanupScheduler();
   updateActiveNavLink();
   updateTimer();
   render();
