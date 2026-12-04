@@ -123,6 +123,8 @@ h1 { margin: 9px 0 6px; font: 600 27px var(--display); letter-spacing: -.9px; }
 .task-start:hover { background: #2a5147; }
 .task-done-mark { color: #6be4b2; font-size: 16px; padding: 0 5px; border: 0; background: transparent; cursor: pointer; }
 .task-done-mark:hover { color: #a4f5d3; }
+.task-edit { padding: 2px 4px; border: 0; background: transparent; color: #8391a1; cursor: pointer; font-size: 13px; }
+.task-edit:hover { color: #72e0b7; }
 .task-delete { border: 0; color: #637184; background: transparent; font-size: 17px; cursor: pointer; padding: 2px; }
 .task-delete:hover { color: #f28a8a; }
 .empty-state { min-height: 235px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; }

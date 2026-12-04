@@ -398,6 +398,15 @@ function renderTasks() {
       done.addEventListener("click", () => toggleTaskComplete(task.id));
       actions.append(done);
     }
+    const edit = document.createElement("button");
+    edit.type = "button";
+    edit.className = "task-edit";
+    edit.textContent = "✎";
+    edit.title = "Chỉnh sửa nhiệm vụ";
+    edit.setAttribute("aria-label", `Sửa nhiệm vụ ${task.title}`);
+    edit.addEventListener("click", () => openTaskDialog(task.id));
+    actions.append(edit);
+
     const remove = document.createElement("button");
     remove.type = "button";
     remove.className = "task-delete";
@@ -1000,13 +1009,42 @@ function deleteGoal(goalId) {
   renderGoals();
 }
 
-function openTaskDialog() {
+function openTaskDialog(taskId) {
+  const task = taskId ? state.tasks.find(item => item.id === taskId) : null;
+  if (taskId && !task) {
+    showToast("Không tìm thấy nhiệm vụ để chỉnh sửa.");
+    return;
+  }
+  if (task && sessionStarted && activeTaskId === task.id) {
+    showToast("Hãy hoàn thành hoặc bỏ phiên trước khi chỉnh sửa nhiệm vụ này.");
+    return;
+  }
+
+  taskForm.reset();
+  $("#task-title").setCustomValidity("");
+  $("#task-duration").setCustomValidity("");
+  $("#task-dialog-title").textContent = task ? "Chỉnh sửa nhiệm vụ" : "Tạo nhiệm vụ mới";
+  $("#task-submit-button").innerHTML = task ? "Lưu thay đổi <span>→</span>" : "Tạo nhiệm vụ <span>→</span>";
+  taskDialog.dataset.editingId = task ? task.id : "";
+  if (task) {
+    $("#task-title").value = task.title;
+    $("#task-time").value = task.time;
+    $("#task-duration").value = String(task.duration);
+    $("#task-category").value = task.category;
+  } else {
+    $("#task-time").value = "09:00";
+    $("#task-duration").value = "25";
+  }
   taskDialog.showModal();
   $("#task-title").focus();
 }
 
 function closeTaskDialog() {
   taskDialog.close();
+  taskDialog.dataset.editingId = "";
+  taskForm.reset();
+  $("#task-title").setCustomValidity("");
+  $("#task-duration").setCustomValidity("");
 }
 
 $("#add-goal-button").addEventListener("click", () => openGoalDialog());
@@ -1115,8 +1153,8 @@ $("#diet-today").addEventListener("click", () => {
   renderDietMenu();
 });
 
-$("#add-task-button").addEventListener("click", openTaskDialog);
-$("#empty-add-button").addEventListener("click", openTaskDialog);
+$("#add-task-button").addEventListener("click", () => openTaskDialog());
+$("#empty-add-button").addEventListener("click", () => openTaskDialog());
 $("#close-dialog").addEventListener("click", closeTaskDialog);
 $("#cancel-dialog").addEventListener("click", closeTaskDialog);
 taskDialog.addEventListener("click", event => {
@@ -1126,34 +1164,93 @@ taskDialog.addEventListener("click", event => {
 taskForm.addEventListener("submit", event => {
   event.preventDefault();
   const formData = new FormData(taskForm);
+  const titleInput = $("#task-title");
   const durationInput = $("#task-duration");
-  const newTask = {
-    id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-    title: String(formData.get("title")).trim(),
-    time: String(formData.get("time")),
-    duration: Number(formData.get("duration")),
-    category: String(formData.get("category")),
-    date: localDateKey(new Date()),
-    sessionsCompleted: 0,
-    completed: false
-  };
-  if (!newTask.title) return;
-  if (!Number.isSafeInteger(newTask.duration) || newTask.duration <= 0) {
+  const title = String(formData.get("title")).trim();
+  const time = String(formData.get("time"));
+  const duration = Number(formData.get("duration"));
+  const category = String(formData.get("category"));
+  const editingId = taskDialog.dataset.editingId;
+  const existingTask = editingId ? state.tasks.find(task => task.id === editingId) : null;
+
+  if (editingId && (!existingTask || existingTask.date !== localDateKey(new Date()))) {
+    closeTaskDialog();
+    showToast("Nhiệm vụ này không còn tồn tại trong kế hoạch hôm nay.");
+    render();
+    return;
+  }
+  if (existingTask && sessionStarted && activeTaskId === existingTask.id) {
+    showToast("Hãy hoàn thành hoặc bỏ phiên trước khi chỉnh sửa nhiệm vụ này.");
+    return;
+  }
+  if (!title) {
+    titleInput.setCustomValidity("Nhập tên nhiệm vụ.");
+    titleInput.reportValidity();
+    return;
+  }
+  titleInput.setCustomValidity("");
+  if (!Number.isSafeInteger(duration) || duration <= 0) {
     durationInput.setCustomValidity("Nhập số phút nguyên lớn hơn 0.");
     durationInput.reportValidity();
     return;
   }
   durationInput.setCustomValidity("");
+  if (!Object.prototype.hasOwnProperty.call(categoryInfo, category)) {
+    showToast("Chọn một nhóm công việc hợp lệ.");
+    return;
+  }
+
+  const taskData = {
+    title,
+    time,
+    duration,
+    category
+  };
+  if (existingTask) {
+    const previousTask = { ...existingTask };
+    Object.assign(existingTask, taskData);
+    if (!saveState()) {
+      Object.assign(existingTask, previousTask);
+      render();
+      return;
+    }
+    if (activeTaskId === existingTask.id) {
+      timerDuration = existingTask.duration * 60;
+      timerRemaining = timerDuration;
+      timerPhase = "focus";
+      focusSecondsSinceBreak = 0;
+      breakRemaining = 0;
+      timerTask.textContent = existingTask.title;
+      $("#session-reward").textContent = `${existingTask.duration} XP`;
+      timerCaption.textContent = "SẴN SÀNG";
+      updateTimer();
+    }
+    closeTaskDialog();
+    render();
+    showToast("Đã cập nhật nhiệm vụ hôm nay.");
+    return;
+  }
+
+  const newTask = {
+    id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    ...taskData,
+    date: localDateKey(new Date()),
+    sessionsCompleted: 0,
+    completed: false
+  };
   state.tasks.push(newTask);
-  saveState();
+  if (!saveState()) {
+    state.tasks = state.tasks.filter(task => task.id !== newTask.id);
+    render();
+    return;
+  }
   closeTaskDialog();
-  taskForm.reset();
-  $("#task-time").value = "09:00";
   render();
   selectTask(newTask.id);
   showToast("Đã thêm nhiệm vụ vào lịch hôm nay.");
 });
 
+$("#task-title").addEventListener("input", event => event.currentTarget.setCustomValidity(""));
 $("#task-duration").addEventListener("input", event => event.currentTarget.setCustomValidity(""));
 
 startButton.addEventListener("click", startTimer);

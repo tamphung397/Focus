@@ -265,7 +265,7 @@
 
   <dialog class="task-dialog" id="task-dialog">
     <form id="task-form">
-      <div class="dialog-heading"><div><div class="section-kicker">LÊN KẾ HOẠCH</div><h2>Tạo nhiệm vụ mới</h2></div><button type="button" class="close-dialog" id="close-dialog" aria-label="Đóng">×</button></div>
+      <div class="dialog-heading"><div><div class="section-kicker">LÊN KẾ HOẠCH</div><h2 id="task-dialog-title">Tạo nhiệm vụ mới</h2></div><button type="button" class="close-dialog" id="close-dialog" aria-label="Đóng">×</button></div>
       <label for="task-title">Tên nhiệm vụ</label>
       <input id="task-title" name="title" type="text" maxlength="70" placeholder="VD: Hoàn thành giao diện đăng nhập" required>
       <div class="form-row">
@@ -274,7 +274,7 @@
       </div>
       <label for="task-category">Nhóm công việc</label>
       <select id="task-category" name="category"><option value="code">⌘ Lập trình</option><option value="learn">▣ Học tập</option><option value="design">✳ Thiết kế</option><option value="other">◈ Khác</option></select>
-      <div class="dialog-actions"><button type="button" class="cancel-button" id="cancel-dialog">Hủy</button><button type="submit" class="primary-button">Tạo nhiệm vụ <span>→</span></button></div>
+      <div class="dialog-actions"><button type="button" class="cancel-button" id="cancel-dialog">Hủy</button><button type="submit" class="primary-button" id="task-submit-button">Tạo nhiệm vụ <span>→</span></button></div>
     </form>
   </dialog>
 
