@@ -194,6 +194,35 @@ h1 { margin: 9px 0 6px; font: 600 27px var(--display); letter-spacing: -.9px; }
 .goal-empty[hidden] { display: none; }
 .goal-empty strong { font: 600 13px var(--display); }
 .goal-empty p { max-width: 360px; margin: 6px 0 10px; color: #8290a0; font-size: 11px; line-height: 1.5; }
+.diet-overview { padding: 20px; }
+.diet-overview h1 { margin: 7px 0 6px; font-size: 24px; }
+.diet-intro { max-width: 720px; margin: 0; color: #8995a8; font-size: 12px; line-height: 1.6; }
+.diet-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 18px; }
+.diet-metric { display: grid; gap: 5px; padding: 12px; border: 1px solid #283544; border-radius: 7px; background: #151f2b; }
+.diet-metric > span { color: #8391a1; font-size: 9px; font-weight: 700; letter-spacing: .6px; }
+.diet-metric strong { color: #7ce0b7; font: 600 21px var(--display); }
+.diet-metric small { color: #8d99a9; font-size: 10px; }
+.diet-caution { margin-top: 13px; padding: 14px 16px; border: 1px solid #5b4931; border-radius: 8px; background: #211d18; color: #f0c98e; }
+.diet-caution strong { font-size: 12px; }
+.diet-caution p { margin: 5px 0 0; color: #c4b59f; font-size: 11px; line-height: 1.65; }
+.meal-plan, .diet-guidance { margin-top: 13px; padding: 18px 19px; }
+.meal-plan-heading { align-items: center; }
+.meal-plan-heading h2, .diet-guidance h2 { margin: 5px 0 0; font: 600 17px var(--display); }
+.diet-date-controls { display: flex; align-items: center; gap: 6px; }
+.diet-date-button { min-width: 34px; height: 32px; border: 1px solid #2d3b4b; border-radius: 5px; background: #182332; color: #b7c2cf; cursor: pointer; }
+.diet-date-button:hover { border-color: #4a857b; color: #78e2b9; }
+.diet-today-button { padding: 0 10px; font-size: 10px; }
+.diet-menu-note { margin: 5px 0 13px; color: #8592a3; font-size: 10px; }
+.diet-meal-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+.diet-meal-card { min-width: 0; padding: 12px; border: 1px solid #273341; border-radius: 7px; background: #151f2b; }
+.diet-meal-time { display: inline-flex; padding: 3px 6px; border-radius: 4px; background: #1d3035; color: #8bdac8; font-size: 10px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.diet-meal-name { margin: 8px 0 4px; color: #dce4ed; font-size: 12px; font-weight: 700; }
+.diet-meal-menu { margin: 0; color: #9aa7b6; font-size: 11px; line-height: 1.6; }
+.diet-guidance h2 { margin-bottom: 10px; }
+.diet-guidance ul { display: grid; gap: 7px; margin: 0; padding-left: 18px; color: #9aa7b6; font-size: 11px; line-height: 1.6; }
+.diet-sources { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 15px; padding-top: 12px; border-top: 1px solid #273341; color: #8995a8; font-size: 10px; }
+.diet-sources a { color: #7ddfba; text-decoration: none; }
+.diet-sources a:hover { text-decoration: underline; }
 .item-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 9px; }
 .reward-card { min-width: 0; position: relative; padding: 11px 9px 9px; border-radius: 7px; border: 1px solid #273341; background: #151f2b; text-align: center; }
 .reward-card.unlocked { border-color: #315044; background: linear-gradient(145deg, #172923, #17232c); }
@@ -235,6 +264,13 @@ h1 { margin: 9px 0 6px; font: 600 27px var(--display); letter-spacing: -.9px; }
 .light-theme .goal-card.completed { background: #edf8f3; border-color: #c9e6d9; }
 .light-theme .goal-title, .light-theme .task-title, .light-theme .reward-name, .light-theme .section-heading h2, .light-theme .focus-heading h2 { color: #243142; }
 .light-theme .goal-progress-track { background: #e3eaf0; }
+.light-theme .diet-metric, .light-theme .diet-meal-card { background: #f7f9fb; border-color: #e4e9ee; }
+.light-theme .diet-meal-name { color: #243142; }
+.light-theme .diet-metric small, .light-theme .diet-meal-menu, .light-theme .diet-guidance ul { color: #647486; }
+.light-theme .diet-caution { background: #fff8eb; border-color: #e8d7b8; color: #775622; }
+.light-theme .diet-caution p { color: #6f6250; }
+.light-theme .diet-date-button { background: #f7f9fb; border-color: #dce4eb; color: #435266; }
+.light-theme .diet-sources { border-color: #e1e7ec; }
 .light-theme .welcome-subtitle, .light-theme .collection-subtitle { color: #647486; }
 .light-theme .task-dialog { background: #fff; color: #243142; border-color: #dce4eb; }
 .light-theme .task-dialog input, .light-theme .task-dialog select { background: #f7f9fb; color: #243142; border-color: #dce4eb; color-scheme: light; }
@@ -246,6 +282,18 @@ h1 { margin: 9px 0 6px; font: 600 27px var(--display); letter-spacing: -.9px; }
 @media (max-width: 1120px) { .sidebar { width: 205px; } .main-content { margin-left: 205px; } .page-content { padding-left: 25px; padding-right: 25px; } .topbar { padding: 0 25px; } .focus-layout { grid-template-columns: minmax(0, 1.3fr) minmax(270px, .9fr); } .item-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 820px) { .sidebar { width: 65px; padding: 20px 10px 12px; align-items: center; } .brand { padding: 0; } .brand > span:last-child, .sidebar-label, .nav-link:not(.active), .nav-link.active { font-size: 0; } .main-nav { margin-top: 36px; width: 100%; } .nav-link { justify-content: center; padding: 0; } .nav-icon { font-size: 17px; } .sidebar-divider, .sidebar-stats, .sidebar-bottom { display: none; } .main-content { margin-left: 65px; } .focus-layout { grid-template-columns: 1fr; } .focus-panel { min-height: 340px; } .timer-wrap { width: 196px; height: 196px; } .focus-heading { max-width: 470px; margin: 0 auto; } .stats-grid { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 560px) { .sidebar { width: 52px; padding-left: 6px; padding-right: 6px; } .brand-mark { width: 30px; height: 30px; } .main-content { margin-left: 52px; } .topbar { height: 53px; padding: 0 14px; } .today-date { display: none; } .page-content { padding: 23px 13px 20px; } .welcome-row { align-items: flex-start; flex-direction: column; margin-bottom: 17px; } h1 { font-size: 23px; } .welcome-subtitle { max-width: 310px; line-height: 1.5; } .level-card { width: 100%; } .stats-grid { gap: 8px; margin-bottom: 10px; } .stat-card { min-height: 95px; padding: 10px; } .stat-label { font-size: 7px; letter-spacing: .5px; } .stat-value { font-size: 20px; } .stat-foot { font-size: 8px; } .tasks-panel, .collection-section, .goals-section { padding: 14px 11px; } .section-heading h2, .focus-heading h2 { font-size: 14px; } .section-heading { align-items: flex-end; } .tasks-panel .section-heading { align-items: center; } .tasks-panel .section-kicker, .collection-section .section-kicker, .goals-section .section-kicker { font-size: 7px; } .primary-button { padding: 0 8px; font-size: 9px; } .task-card { grid-template-columns: 33px minmax(0, 1fr) auto; gap: 7px; padding: 8px 7px; } .task-category-icon { width: 32px; height: 32px; } .task-title { font-size: 10px; } .task-session-count { display: none; } .task-meta { gap: 5px; font-size: 8px; } .task-delete { display: none; } .live-badge { font-size: 6px; } .collection-subtitle { line-height: 1.5; } .item-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; } .view-all { font-size: 8px; white-space: nowrap; } .task-dialog form { padding: 18px; } }
+@media (max-width: 560px) {
+  .diet-overview, .meal-plan, .diet-guidance { padding: 14px 11px; }
+  .diet-overview h1 { font-size: 20px; }
+  .diet-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; margin-top: 13px; }
+  .diet-metric:last-child { grid-column: 1 / -1; }
+  .diet-metric { padding: 9px; }
+  .diet-metric strong { font-size: 18px; }
+  .diet-caution { padding: 12px; }
+  .meal-plan-heading { align-items: flex-start; flex-direction: column; }
+  .diet-meal-list { grid-template-columns: 1fr; }
+  .diet-sources { align-items: flex-start; flex-direction: column; gap: 7px; }
+}
 
 body { font-size: 15px; }
 .sidebar-label { font-size: 10px; }

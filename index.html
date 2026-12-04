@@ -22,6 +22,7 @@
       <nav class="main-nav" aria-label="Điều hướng chính">
         <a class="nav-link active" href="#today"><span class="nav-icon">▦</span> Hôm nay</a>
         <a class="nav-link" href="#goals"><span class="nav-icon">◎</span> Mục tiêu</a>
+        <a class="nav-link" href="#diet"><span class="nav-icon">◉</span> Chế độ ăn</a>
       </nav>
 
       <div class="sidebar-divider"></div>
@@ -158,6 +159,55 @@
           <p class="collection-subtitle">Tích lũy XP qua mỗi phiên tập trung để mở khóa những món đồ dành riêng cho dân công nghệ.</p>
           <div class="item-grid" id="item-grid"></div>
         </section>
+        </div>
+
+        <div class="page-view" id="diet-page" hidden>
+          <section class="diet-overview panel">
+            <div class="section-kicker">DINH DƯỠNG & TẬP LUYỆN</div>
+            <h1>Ăn đủ để tăng cân khỏe mạnh</h1>
+            <p class="diet-intro">Thực đơn mẫu 7 ngày, đổi món theo thứ trong tuần và bố trí bữa phụ trước/sau buổi gym lúc 18:00.</p>
+            <div class="diet-metrics">
+              <article class="diet-metric"><span>BMI THAM KHẢO</span><strong>17,3</strong><small>50 kg · 1,70 m</small></article>
+              <article class="diet-metric"><span>MỤC TIÊU CÂN NẶNG</span><strong>55 kg</strong><small>Tăng 5 kg trong 2 tháng</small></article>
+              <article class="diet-metric"><span>PROTEIN THAM KHẢO</span><strong>70–100 g</strong><small>Mỗi ngày · khoảng 1,4–2,0 g/kg</small></article>
+            </div>
+          </section>
+
+          <aside class="diet-caution" role="note">
+            <strong>Lưu ý về nhịp tăng cân</strong>
+            <p>BMI 17,3 thấp hơn ngưỡng sàng lọc 18,5 ở người trưởng thành. Mục tiêu 5 kg trong 8 tuần tương đương khoảng 0,63 kg/tuần; NHS khuyên tăng từ từ bằng cách thêm khoảng 300–500 kcal/ngày. Đây là thực đơn mẫu, không phải kê toa calorie cá nhân vì nhu cầu duy trì còn tùy khẩu phần và hoạt động thực tế. Theo dõi cân nặng trung bình mỗi tuần; trao đổi với bác sĩ/chuyên gia dinh dưỡng nếu sụt cân không chủ ý hoặc khó tăng cân.</p>
+          </aside>
+
+          <section class="meal-plan panel" aria-labelledby="diet-plan-title">
+            <div class="section-heading meal-plan-heading">
+              <div><div class="section-kicker" id="diet-weekday"></div><h2 id="diet-plan-title">Thực đơn hôm nay</h2></div>
+              <div class="diet-date-controls">
+                <button class="diet-date-button" id="diet-previous" type="button" aria-label="Xem thực đơn ngày trước">←</button>
+                <button class="diet-date-button diet-today-button" id="diet-today" type="button">Hôm nay</button>
+                <button class="diet-date-button" id="diet-next" type="button" aria-label="Xem thực đơn ngày sau">→</button>
+              </div>
+            </div>
+            <p class="diet-menu-note" id="diet-menu-date"></p>
+            <div class="diet-meal-list" id="diet-meal-list"></div>
+          </section>
+
+          <section class="diet-guidance panel">
+            <div class="section-kicker">NGUYÊN TẮC DỄ THEO</div>
+            <h2>Ưu tiên đều đặn, không cần ép ăn</h2>
+            <ul>
+              <li>Ăn 3 bữa chính và 2–3 bữa phụ; thêm năng lượng từ sữa, sữa chua, các loại hạt, bơ đậu phộng hoặc dầu ăn.</li>
+              <li>Bữa phụ trước tập khoảng 60–90 phút; sau tập ăn bữa tối có tinh bột, nguồn đạm và rau.</li>
+              <li>Chia nguồn đạm trong ngày; ưu tiên trứng, cá, thịt nạc, sữa, đậu phụ và các loại đậu. Không bắt buộc dùng thực phẩm bổ sung.</li>
+              <li>Nếu cân nặng trung bình không tăng sau 2 tuần, cân nhắc tăng nhẹ khẩu phần; không cần cố đạt con số cân nặng bằng mọi giá.</li>
+            </ul>
+            <div class="diet-sources">
+              <span>Nguồn tham khảo:</span>
+              <a href="https://www.nhs.uk/health-assessment-tools/calculate-your-body-mass-index/" target="_blank" rel="noopener noreferrer">NHS · BMI người trưởng thành</a>
+              <a href="https://www.nhs.uk/live-well/healthy-weight/managing-your-weight/healthy-ways-to-gain-weight/" target="_blank" rel="noopener noreferrer">NHS · Tăng cân lành mạnh</a>
+              <a href="https://www.nhs.uk/live-well/eat-well/food-guidelines-and-food-labels/the-eatwell-guide/" target="_blank" rel="noopener noreferrer">NHS · Ăn cân bằng</a>
+              <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5477153/" target="_blank" rel="noopener noreferrer">ISSN · Protein và tập luyện</a>
+            </div>
+          </section>
         </div>
         <footer class="footer-note">Được tạo cho những ngày làm việc hiệu quả <span>✦</span></footer>
       </div>

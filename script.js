@@ -28,6 +28,64 @@ const goalMetrics = {
   minutes: { label: "Phút tập trung", unit: "phút" },
   sessions: { label: "Phiên hoàn thành", unit: "phiên" }
 };
+const dietPlans = [
+  [
+    { time: "07:30", name: "Bữa sáng", menu: "Yến mạch 60 g nấu với sữa tươi 250 ml, chuối, 1 thìa bơ đậu phộng và 1 trứng luộc." },
+    { time: "10:30", name: "Bữa phụ", menu: "Sữa chua Hy Lạp 150 g, granola 30 g và 1 quả cam." },
+    { time: "13:00", name: "Bữa trưa", menu: "Cơm chín 250 g, ức gà áp chảo 90 g, rau củ và 1 thìa cà phê dầu mè." },
+    { time: "16:30", name: "Bữa phụ trước tập", menu: "2 lát bánh mì, 1 quả chuối và 150 ml sữa; ăn trước buổi tập khoảng 60–90 phút." },
+    { time: "19:30", name: "Bữa tối sau tập", menu: "Cơm chín 250 g, cá hồi chín 100 g và rau xanh." },
+    { time: "21:30", name: "Bữa nhẹ nếu còn đói", menu: "200 ml sữa tươi hoặc sữa đậu nành tăng cường canxi." }
+  ],
+  [
+    { time: "07:30", name: "Bữa sáng", menu: "Bánh mì trứng ốp chín với 1 trứng, 60 g thịt gà xé và 1 ly sữa." },
+    { time: "10:30", name: "Bữa phụ", menu: "Sữa chua 150 g và đu đủ chín." },
+    { time: "13:00", name: "Bữa trưa", menu: "Cơm chín 250 g, thịt heo nạc rim 100 g, đậu que xào và canh rau." },
+    { time: "16:30", name: "Bữa phụ trước tập", menu: "Khoai lang 200 g và 1 quả chuối." },
+    { time: "19:30", name: "Bữa tối sau tập", menu: "Phở gà với khoảng 90 g thịt gà chín, thêm rau và một phần bánh phở vừa." },
+    { time: "21:30", name: "Bữa nhẹ nếu còn đói", menu: "1 ly sữa đậu nành không quá ngọt." }
+  ],
+  [
+    { time: "07:30", name: "Bữa sáng", menu: "Phở bò với khoảng 80 g thịt bò chín; chọn nước dùng vừa phải và ăn đủ bánh phở." },
+    { time: "10:30", name: "Bữa phụ", menu: "Sinh tố sữa 200 ml, chuối và 20 g yến mạch." },
+    { time: "13:00", name: "Bữa trưa", menu: "Cơm chín 250 g, cá basa kho 120 g, rau luộc và canh." },
+    { time: "16:30", name: "Bữa phụ trước tập", menu: "Sữa chua 100 g và 1 củ khoai lang vừa." },
+    { time: "19:30", name: "Bữa tối sau tập", menu: "Mì Ý chín 200 g với bò nạc 80 g, sốt cà chua và rau củ." },
+    { time: "21:30", name: "Bữa nhẹ nếu còn đói", menu: "1 quả kiwi và 1 ly sữa nhỏ." }
+  ],
+  [
+    { time: "07:30", name: "Bữa sáng", menu: "Bánh cuốn nhân thịt (1 phần vừa), thêm 1 trứng luộc chín và sữa đậu nành." },
+    { time: "10:30", name: "Bữa phụ", menu: "1 quả chuối và 15 g hạt điều không muối." },
+    { time: "13:00", name: "Bữa trưa", menu: "Cơm chín 250 g, đùi gà bỏ da 100 g, bí đỏ và rau xanh." },
+    { time: "16:30", name: "Bữa phụ trước tập", menu: "Bánh mì nhỏ phết bơ đậu phộng và nước lọc." },
+    { time: "19:30", name: "Bữa tối sau tập", menu: "Mì udon với tôm chín 80 g, đậu phụ 80 g và rau cải." },
+    { time: "21:30", name: "Bữa nhẹ nếu còn đói", menu: "Sữa chua nguyên chất 150 g." }
+  ],
+  [
+    { time: "07:30", name: "Bữa sáng", menu: "2 lát bánh mì nguyên cám, 1 trứng khuấy chín, 1/4 quả bơ và sữa." },
+    { time: "10:30", name: "Bữa phụ", menu: "Sữa chua 150 g, xoài chín và 10 g hạt bí." },
+    { time: "13:00", name: "Bữa trưa", menu: "Cơm chín 250 g, cá thu chín 90 g, rau củ hấp và canh." },
+    { time: "16:30", name: "Bữa phụ trước tập", menu: "Chuối và 1 lát bánh mì phết mỏng bơ đậu phộng." },
+    { time: "19:30", name: "Bữa tối sau tập", menu: "Cơm chín 250 g, đậu phụ sốt cà chua với thịt heo nạc băm 60 g và rau." },
+    { time: "21:30", name: "Bữa nhẹ nếu còn đói", menu: "1 ly sữa tươi hoặc sữa đậu nành tăng cường canxi." }
+  ],
+  [
+    { time: "07:30", name: "Bữa sáng", menu: "Bún riêu cua với đậu phụ, riêu chín và rau; thêm một ly sữa nếu khẩu phần nhỏ." },
+    { time: "10:30", name: "Bữa phụ", menu: "Bánh chuối yến mạch tự làm (1 miếng vừa) và sữa chua." },
+    { time: "13:00", name: "Bữa trưa", menu: "Cơm chín 250 g, bò xào nạc 80 g, bông cải và 1 thìa cà phê dầu ăn." },
+    { time: "16:30", name: "Bữa phụ trước tập", menu: "Khoai lang 150–200 g và 1 hộp sữa chua uống." },
+    { time: "19:30", name: "Bữa tối sau tập", menu: "Bún thịt nướng với khoảng 90 g thịt nạc nướng chín, rau sống rửa kỹ và nước mắm vừa phải." },
+    { time: "21:30", name: "Bữa nhẹ nếu còn đói", menu: "1 quả lê nhỏ và 200 ml sữa." }
+  ],
+  [
+    { time: "08:00", name: "Bữa sáng", menu: "Cơm, 1 trứng chiên chín với ít dầu, cá ngừ 50 g và dưa leo." },
+    { time: "10:30", name: "Bữa phụ", menu: "Sinh tố bơ sữa (1/4 quả bơ, 200 ml sữa), không cần thêm nhiều đường." },
+    { time: "13:00", name: "Bữa trưa", menu: "Cơm chín 250 g, thịt thăn heo 100 g, rau củ xào và canh." },
+    { time: "16:30", name: "Bữa phụ trước tập", menu: "1 quả chuối và 1 lát bánh mì nguyên cám." },
+    { time: "19:30", name: "Bữa tối sau tập", menu: "Cơm chín 250 g, tôm chín 100 g xào đậu Hà Lan và cà rốt." },
+    { time: "21:30", name: "Bữa nhẹ nếu còn đói", menu: "Sữa chua nguyên chất 150 g." }
+  ]
+];
 
 function localDateKey(date) {
   const year = date.getFullYear();
@@ -88,6 +146,7 @@ let focusPlayer = null;
 let focusPlayerReady = false;
 let shouldPlayFocusVideo = false;
 let toastTimeout = null;
+let dietDate = new Date();
 
 const $ = selector => document.querySelector(selector);
 const taskList = $("#task-list");
@@ -616,6 +675,39 @@ function render() {
   renderRewards();
 }
 
+function renderDietMenu() {
+  const dayIndex = (dietDate.getDay() + 6) % 7;
+  const meals = dietPlans[dayIndex];
+  const dayLabel = new Intl.DateTimeFormat("vi-VN", { weekday: "long" }).format(dietDate);
+  $("#diet-weekday").textContent = `THỰC ĐƠN ${dayLabel.toLocaleUpperCase("vi-VN")}`;
+  $("#diet-plan-title").textContent = localDateKey(dietDate) === localDateKey(new Date())
+    ? "Thực đơn hôm nay"
+    : `Thực đơn ${dayLabel}`;
+  $("#diet-menu-date").textContent = new Intl.DateTimeFormat("vi-VN", {
+    day: "numeric",
+    month: "long",
+    year: "numeric"
+  }).format(dietDate);
+
+  const list = $("#diet-meal-list");
+  list.replaceChildren();
+  meals.forEach(meal => {
+    const card = document.createElement("article");
+    card.className = "diet-meal-card";
+    const time = document.createElement("span");
+    time.className = "diet-meal-time";
+    time.textContent = meal.time;
+    const name = document.createElement("h3");
+    name.className = "diet-meal-name";
+    name.textContent = meal.name;
+    const menu = document.createElement("p");
+    menu.className = "diet-meal-menu";
+    menu.textContent = meal.menu;
+    card.append(time, name, menu);
+    list.append(card);
+  });
+}
+
 function getGoalProgress(goal) {
   if (goal.metric === "xp") return state.xp;
   if (goal.metric === "minutes") {
@@ -804,6 +896,19 @@ $("#goal-form").addEventListener("submit", event => {
 $("#goal-target").addEventListener("input", event => event.currentTarget.setCustomValidity(""));
 $("#goal-title").addEventListener("input", event => event.currentTarget.setCustomValidity(""));
 
+$("#diet-previous").addEventListener("click", () => {
+  dietDate.setDate(dietDate.getDate() - 1);
+  renderDietMenu();
+});
+$("#diet-next").addEventListener("click", () => {
+  dietDate.setDate(dietDate.getDate() + 1);
+  renderDietMenu();
+});
+$("#diet-today").addEventListener("click", () => {
+  dietDate = new Date();
+  renderDietMenu();
+});
+
 $("#add-task-button").addEventListener("click", openTaskDialog);
 $("#empty-add-button").addEventListener("click", openTaskDialog);
 $("#close-dialog").addEventListener("click", closeTaskDialog);
@@ -862,21 +967,33 @@ function initialize() {
   updateActiveNavLink();
   updateTimer();
   render();
+  renderDietMenu();
   notifyExtensionOfFocusState();
   initializeFocusVideo();
 }
 
 function updateActiveNavLink() {
-  const isGoalsPage = window.location.hash === "#goals" || window.location.hash === "#inventory";
-  const activeHash = isGoalsPage ? "#goals" : "#today";
-  const nextPage = isGoalsPage ? $("#goals-page") : $("#today-page");
+  const route = window.location.hash === "#diet"
+    ? "diet"
+    : window.location.hash === "#goals" || window.location.hash === "#inventory"
+      ? "goals"
+      : "today";
+  const pageIds = {
+    today: "today-page",
+    goals: "goals-page",
+    diet: "diet-page"
+  };
+  const routeHashes = { today: "#today", goals: "#goals", diet: "#diet" };
+  const pageTitles = { today: "Hôm nay", goals: "Mục tiêu", diet: "Chế độ ăn" };
+  const nextPage = $(`#${pageIds[route]}`);
   const currentPage = document.querySelector(".page-view:not([hidden])");
   const pageChanged = currentPage !== nextPage;
-  $("#today-page").hidden = isGoalsPage;
-  $("#goals-page").hidden = !isGoalsPage;
-  $("#page-title").textContent = isGoalsPage ? "Mục tiêu" : "Hôm nay";
+  document.querySelectorAll(".page-view").forEach(page => {
+    page.hidden = page !== nextPage;
+  });
+  $("#page-title").textContent = pageTitles[route];
   document.querySelectorAll(".nav-link").forEach(link => {
-    link.classList.toggle("active", link.getAttribute("href") === activeHash);
+    link.classList.toggle("active", link.getAttribute("href") === routeHashes[route]);
   });
   if (pageChanged) window.scrollTo(0, 0);
 }
