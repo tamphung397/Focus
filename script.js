@@ -4,7 +4,13 @@ const EARLY_ABORT_PENALTY = 5;
 const BREAK_AFTER_SECONDS = 30 * 60;
 const BREAK_DURATION_SECONDS = 5 * 60;
 const rewards = [
-  { id: "keyboard", name: "Bàn phím cơ", description: "Gõ code cực đã", emoji: "⌨️", xp: 10000 },
+  {
+    id: "tokyo-deli-dish",
+    name: "Món bất kỳ tại Tokyo Deli",
+    description: "Tự chọn món yêu thích",
+    emoji: "🍣",
+    xp: 10000
+  },
   { id: "coffee", name: "Cà phê coder", description: "Nhiên liệu bất tận", emoji: "☕", xp: 20000 },
   { id: "headphones", name: "Tai nghe chống ồn", description: "Bật mode deep work", emoji: "🎧", xp: 35000 },
   { id: "monitor", name: "Màn hình ultrawide", description: "Thêm không gian code", emoji: "🖥️", xp: 50000 },
@@ -17,6 +23,11 @@ const categoryInfo = {
   design: { icon: "✳", label: "Thiết kế", iconClass: "design" },
   other: { icon: "◈", label: "Khác", iconClass: "other" }
 };
+const goalMetrics = {
+  xp: { label: "XP tích lũy", unit: "XP" },
+  minutes: { label: "Phút tập trung", unit: "phút" },
+  sessions: { label: "Phiên hoàn thành", unit: "phiên" }
+};
 
 function localDateKey(date) {
   const year = date.getFullYear();
@@ -26,7 +37,7 @@ function localDateKey(date) {
 }
 
 function createInitialState() {
-  return { tasks: [], xp: 0, sessions: [], streak: 0, lastFocusDate: null };
+  return { tasks: [], xp: 0, sessions: [], streak: 0, lastFocusDate: null, goals: [] };
 }
 
 function loadState() {
@@ -38,7 +49,24 @@ function loadState() {
       xp: Number.isFinite(saved.xp) && saved.xp >= 0 ? saved.xp : 0,
       sessions: saved.sessions.filter(session => session && typeof session.date === "string"),
       streak: Number.isInteger(saved.streak) && saved.streak >= 0 ? saved.streak : 0,
-      lastFocusDate: typeof saved.lastFocusDate === "string" ? saved.lastFocusDate : null
+      lastFocusDate: typeof saved.lastFocusDate === "string" ? saved.lastFocusDate : null,
+      goals: Array.isArray(saved.goals)
+        ? saved.goals.filter(goal =>
+          goal &&
+          typeof goal.id === "string" &&
+          typeof goal.title === "string" &&
+          Object.prototype.hasOwnProperty.call(goalMetrics, goal.metric) &&
+          Number.isSafeInteger(goal.target) &&
+          goal.target > 0
+        ).map(goal => ({
+          id: goal.id,
+          title: goal.title,
+          metric: goal.metric,
+          target: goal.target,
+          deadline: typeof goal.deadline === "string" ? goal.deadline : "",
+          createdAt: typeof goal.createdAt === "string" ? goal.createdAt : ""
+        }))
+        : []
     };
   } catch (error) {
     console.error("Không thể đọc dữ liệu DevFlow từ trình duyệt.", error);
@@ -83,6 +111,12 @@ function saveState() {
 }
 
 function formatDuration(seconds) {
+  if (seconds >= 60 * 60) {
+    const hours = Math.floor(seconds / 3600);
+    const minutes = Math.floor((seconds % 3600) / 60);
+    const remainingSeconds = seconds % 60;
+    return [hours, minutes, remainingSeconds].map(value => String(value).padStart(2, "0")).join(":");
+  }
   const minutes = Math.floor(seconds / 60);
   const remainingSeconds = seconds % 60;
   return `${String(minutes).padStart(2, "0")}:${String(remainingSeconds).padStart(2, "0")}`;
@@ -111,8 +145,18 @@ function notifyExtensionOfFocusState() {
 
 window.addEventListener("message", event => {
   if (event.source !== window || event.origin !== window.location.origin) return;
-  if (event.data && event.data.source === "devflow-extension" && event.data.type === "tab-blocked") {
-    showToast("Đang tập trung: không thể mở hoặc chuyển sang tab khác.");
+  if (!event.data || event.data.source !== "devflow-extension") return;
+  if (event.data.type === "guard-status") {
+    const status = $("#tab-guard-status");
+    status.textContent = event.data.active
+      ? "Đang giám sát tab; mở hoặc chuyển tab sẽ hủy phiên."
+      : "Tiện ích đã kết nối; khóa tab khi phiên tập trung chạy.";
+    status.classList.toggle("guard-active", Boolean(event.data.active));
+  } else if (event.data.type === "guard-error") {
+    $("#tab-guard-status").textContent = "Không kết nối được tiện ích khóa tab.";
+    $("#tab-guard-status").classList.remove("guard-active");
+  } else if (event.data.type === "focus-session-violation") {
+    cancelFocusSessionForTabViolation();
   }
 });
 
@@ -248,6 +292,7 @@ function updateTimer() {
   const remaining = isBreak ? breakRemaining : timerRemaining;
   const phaseDuration = isBreak ? BREAK_DURATION_SECONDS : timerDuration;
   timerDisplay.textContent = formatDuration(remaining);
+  timerDisplay.classList.toggle("long-duration", remaining >= 60 * 60);
   const progress = phaseDuration ? 1 - remaining / phaseDuration : 0;
   timerProgress.style.strokeDasharray = String(circumference);
   timerProgress.style.strokeDashoffset = String(circumference * progress);
@@ -451,12 +496,23 @@ function abortFocusSession() {
   const confirmed = window.confirm("Bỏ phiên này sẽ không nhận XP thưởng và bị trừ tối đa 5 XP. Bạn có chắc không?");
   if (!confirmed) return;
 
+  const lostXp = applyFocusSessionPenalty();
+  showToast(`Đã bỏ phiên: không nhận XP thưởng, trừ ${lostXp} XP.`);
+}
+
+function applyFocusSessionPenalty() {
   const lostXp = Math.min(EARLY_ABORT_PENALTY, state.xp);
   state.xp -= lostXp;
   saveState();
   resetTimer();
   render();
-  showToast(`Đã bỏ phiên: không nhận XP thưởng, trừ ${lostXp} XP.`);
+  return lostXp;
+}
+
+function cancelFocusSessionForTabViolation() {
+  if (!sessionStarted || !timerInterval || timerPhase !== "focus") return;
+  const lostXp = applyFocusSessionPenalty();
+  showToast(`Đổi tab đã hủy phiên tập trung, trừ ${lostXp} XP.`);
 }
 
 function completeSession() {
@@ -556,7 +612,128 @@ function renderRewards() {
 function render() {
   renderTasks();
   updateStats();
+  renderGoals();
   renderRewards();
+}
+
+function getGoalProgress(goal) {
+  if (goal.metric === "xp") return state.xp;
+  if (goal.metric === "minutes") {
+    return state.sessions.reduce((total, session) => total + (Number.isFinite(session.minutes) ? session.minutes : 0), 0);
+  }
+  return state.sessions.length;
+}
+
+function renderGoals() {
+  const list = $("#goal-list");
+  const empty = $("#goal-empty");
+  list.replaceChildren();
+  empty.hidden = state.goals.length > 0;
+
+  state.goals.forEach(goal => {
+    const metric = goalMetrics[goal.metric];
+    const progress = getGoalProgress(goal);
+    const completed = progress >= goal.target;
+    const progressPercent = Math.min(100, progress / goal.target * 100);
+    const card = document.createElement("article");
+    card.className = `goal-card${completed ? " completed" : ""}`;
+
+    const heading = document.createElement("div");
+    heading.className = "goal-card-heading";
+    const text = document.createElement("div");
+    text.className = "goal-card-text";
+    const title = document.createElement("h3");
+    title.className = "goal-title";
+    title.textContent = goal.title;
+    const metricLabel = document.createElement("div");
+    metricLabel.className = "goal-metric-label";
+    metricLabel.textContent = metric.label;
+    text.append(title, metricLabel);
+
+    const actions = document.createElement("div");
+    actions.className = "goal-actions";
+    const edit = document.createElement("button");
+    edit.type = "button";
+    edit.className = "goal-action";
+    edit.textContent = "Sửa";
+    edit.setAttribute("aria-label", `Sửa mục tiêu ${goal.title}`);
+    edit.addEventListener("click", () => openGoalDialog(goal.id));
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "goal-action goal-delete";
+    remove.textContent = "×";
+    remove.setAttribute("aria-label", `Xóa mục tiêu ${goal.title}`);
+    remove.addEventListener("click", () => deleteGoal(goal.id));
+    actions.append(edit, remove);
+    heading.append(text, actions);
+
+    const progressText = document.createElement("div");
+    progressText.className = "goal-progress-text";
+    progressText.textContent = `${progress.toLocaleString("vi-VN")} / ${goal.target.toLocaleString("vi-VN")} ${metric.unit}`;
+    const progressTrack = document.createElement("div");
+    progressTrack.className = "goal-progress-track";
+    progressTrack.setAttribute("role", "progressbar");
+    progressTrack.setAttribute("aria-label", `Tiến độ ${goal.title}`);
+    progressTrack.setAttribute("aria-valuemin", "0");
+    progressTrack.setAttribute("aria-valuemax", String(goal.target));
+    progressTrack.setAttribute("aria-valuenow", String(Math.min(progress, goal.target)));
+    const progressFill = document.createElement("span");
+    progressFill.className = "goal-progress-fill";
+    progressFill.style.width = `${progressPercent}%`;
+    progressTrack.append(progressFill);
+
+    const footer = document.createElement("div");
+    footer.className = "goal-card-footer";
+    const status = document.createElement("span");
+    status.className = completed ? "goal-status complete" : "goal-status";
+    const deadlineDate = goal.deadline ? new Date(`${goal.deadline}T00:00:00`) : null;
+    const hasValidDeadline = deadlineDate && !Number.isNaN(deadlineDate.getTime());
+    const deadlineText = hasValidDeadline
+      ? `Hạn ${new Intl.DateTimeFormat("vi-VN", { day: "numeric", month: "short", year: "numeric" }).format(deadlineDate)}`
+      : "Không đặt hạn";
+    status.textContent = completed
+      ? "✓ Đã đạt mục tiêu"
+      : hasValidDeadline && localDateKey(deadlineDate) < localDateKey(new Date())
+        ? `Quá hạn · ${deadlineText}`
+        : deadlineText;
+    footer.append(status);
+    card.append(heading, progressText, progressTrack, footer);
+    list.append(card);
+  });
+}
+
+function openGoalDialog(goalId) {
+  const goal = goalId ? state.goals.find(item => item.id === goalId) : null;
+  $("#goal-form").reset();
+  $("#goal-title").setCustomValidity("");
+  $("#goal-target").setCustomValidity("");
+  $("#goal-dialog-title").textContent = goal ? "Chỉnh sửa mục tiêu" : "Tạo mục tiêu";
+  $("#save-goal-button").innerHTML = goal ? "Lưu thay đổi <span>→</span>" : "Lưu mục tiêu <span>→</span>";
+  if (goal) {
+    $("#goal-title").value = goal.title;
+    $("#goal-metric").value = goal.metric;
+    $("#goal-target").value = String(goal.target);
+    $("#goal-deadline").value = goal.deadline;
+  }
+  $("#goal-dialog").dataset.editingId = goal ? goal.id : "";
+  $("#goal-dialog").showModal();
+  $("#goal-title").focus();
+}
+
+function closeGoalDialog() {
+  $("#goal-dialog").close();
+  $("#goal-dialog").dataset.editingId = "";
+  $("#goal-form").reset();
+  $("#goal-title").setCustomValidity("");
+  $("#goal-target").setCustomValidity("");
+}
+
+function deleteGoal(goalId) {
+  const goal = state.goals.find(item => item.id === goalId);
+  if (!goal || !window.confirm(`Xóa mục tiêu "${goal.title}"?`)) return;
+  state.goals = state.goals.filter(item => item.id !== goalId);
+  saveState();
+  renderGoals();
 }
 
 function openTaskDialog() {
@@ -567,6 +744,65 @@ function openTaskDialog() {
 function closeTaskDialog() {
   taskDialog.close();
 }
+
+$("#add-goal-button").addEventListener("click", () => openGoalDialog());
+$("#create-first-goal").addEventListener("click", () => openGoalDialog());
+$("#close-goal-dialog").addEventListener("click", closeGoalDialog);
+$("#cancel-goal-dialog").addEventListener("click", closeGoalDialog);
+$("#goal-dialog").addEventListener("click", event => {
+  if (event.target === $("#goal-dialog")) closeGoalDialog();
+});
+
+$("#goal-form").addEventListener("submit", event => {
+  event.preventDefault();
+  const formData = new FormData(event.currentTarget);
+  const title = String(formData.get("title")).trim();
+  const metric = String(formData.get("metric"));
+  const target = Number(formData.get("target"));
+  const titleInput = $("#goal-title");
+  const targetInput = $("#goal-target");
+  if (!title) {
+    titleInput.setCustomValidity("Nhập tên mục tiêu.");
+    titleInput.reportValidity();
+    return;
+  }
+  titleInput.setCustomValidity("");
+  if (!Object.prototype.hasOwnProperty.call(goalMetrics, metric)) {
+    showToast("Chọn một tiêu chí hợp lệ cho mục tiêu.");
+    return;
+  }
+  if (!Number.isSafeInteger(target) || target <= 0) {
+    targetInput.setCustomValidity("Nhập một số nguyên lớn hơn 0.");
+    targetInput.reportValidity();
+    return;
+  }
+  targetInput.setCustomValidity("");
+
+  const editingId = $("#goal-dialog").dataset.editingId;
+  const existingGoal = state.goals.find(goal => goal.id === editingId);
+  const goalData = {
+    title,
+    metric,
+    target,
+    deadline: String(formData.get("deadline") || "")
+  };
+  if (existingGoal) {
+    Object.assign(existingGoal, goalData);
+  } else {
+    state.goals.push({
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      ...goalData,
+      createdAt: new Date().toISOString()
+    });
+  }
+  saveState();
+  closeGoalDialog();
+  renderGoals();
+  showToast(existingGoal ? "Đã cập nhật mục tiêu." : "Đã tạo mục tiêu dài hạn.");
+});
+
+$("#goal-target").addEventListener("input", event => event.currentTarget.setCustomValidity(""));
+$("#goal-title").addEventListener("input", event => event.currentTarget.setCustomValidity(""));
 
 $("#add-task-button").addEventListener("click", openTaskDialog);
 $("#empty-add-button").addEventListener("click", openTaskDialog);
@@ -623,10 +859,28 @@ function initialize() {
   $("#today-date").textContent = new Intl.DateTimeFormat("vi-VN", { weekday: "long", day: "numeric", month: "long" }).format(now);
   $("#date-pill").textContent = new Intl.DateTimeFormat("vi-VN", { day: "2-digit", month: "2-digit" }).format(now);
   if (localStorage.getItem("devflow-theme") === "light") document.body.classList.add("light-theme");
+  updateActiveNavLink();
   updateTimer();
   render();
   notifyExtensionOfFocusState();
   initializeFocusVideo();
 }
+
+function updateActiveNavLink() {
+  const isGoalsPage = window.location.hash === "#goals" || window.location.hash === "#inventory";
+  const activeHash = isGoalsPage ? "#goals" : "#today";
+  const nextPage = isGoalsPage ? $("#goals-page") : $("#today-page");
+  const currentPage = document.querySelector(".page-view:not([hidden])");
+  const pageChanged = currentPage !== nextPage;
+  $("#today-page").hidden = isGoalsPage;
+  $("#goals-page").hidden = !isGoalsPage;
+  $("#page-title").textContent = isGoalsPage ? "Mục tiêu" : "Hôm nay";
+  document.querySelectorAll(".nav-link").forEach(link => {
+    link.classList.toggle("active", link.getAttribute("href") === activeHash);
+  });
+  if (pageChanged) window.scrollTo(0, 0);
+}
+
+window.addEventListener("hashchange", updateActiveNavLink);
 
 initialize();
