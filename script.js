@@ -28,6 +28,12 @@ const goalMetrics = {
   minutes: { label: "Phút tập trung", unit: "phút" },
   sessions: { label: "Phiên hoàn thành", unit: "phiên" }
 };
+const DEFAULT_WEIGHT_GOAL = {
+  startingWeightKg: 50,
+  currentWeightKg: 50,
+  targetWeightKg: 55,
+  updatedAt: ""
+};
 const dietPlans = [
   [
     { time: "07:30", name: "Bữa sáng", menu: "Yến mạch 60 g nấu với sữa tươi 250 ml, chuối, 1 thìa bơ đậu phộng và 1 trứng luộc." },
@@ -95,7 +101,15 @@ function localDateKey(date) {
 }
 
 function createInitialState() {
-  return { tasks: [], xp: 0, sessions: [], streak: 0, lastFocusDate: null, goals: [] };
+  return {
+    tasks: [],
+    xp: 0,
+    sessions: [],
+    streak: 0,
+    lastFocusDate: null,
+    goals: [],
+    weightGoal: { ...DEFAULT_WEIGHT_GOAL }
+  };
 }
 
 function loadState() {
@@ -124,12 +138,28 @@ function loadState() {
           deadline: typeof goal.deadline === "string" ? goal.deadline : "",
           createdAt: typeof goal.createdAt === "string" ? goal.createdAt : ""
         }))
-        : []
+        : [],
+      weightGoal: isValidWeightGoal(saved.weightGoal)
+        ? {
+          startingWeightKg: saved.weightGoal.startingWeightKg,
+          currentWeightKg: saved.weightGoal.currentWeightKg,
+          targetWeightKg: saved.weightGoal.targetWeightKg,
+          updatedAt: typeof saved.weightGoal.updatedAt === "string" ? saved.weightGoal.updatedAt : ""
+        }
+        : { ...DEFAULT_WEIGHT_GOAL }
     };
   } catch (error) {
     console.error("Không thể đọc dữ liệu DevFlow từ trình duyệt.", error);
     return createInitialState();
   }
+}
+
+function isValidWeightGoal(goal) {
+  return goal &&
+    [goal.startingWeightKg, goal.currentWeightKg, goal.targetWeightKg].every(weight =>
+      Number.isFinite(weight) && weight >= 20 && weight <= 300
+    ) &&
+    goal.targetWeightKg > goal.startingWeightKg;
 }
 
 let state = loadState();
@@ -163,9 +193,11 @@ const circumference = 2 * Math.PI * 99;
 function saveState() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    return true;
   } catch (error) {
     console.error("Không thể lưu dữ liệu DevFlow vào trình duyệt.", error);
     showToast("Không thể lưu dữ liệu. Kiểm tra dung lượng trình duyệt nhé.");
+    return false;
   }
 }
 
@@ -672,7 +704,58 @@ function render() {
   renderTasks();
   updateStats();
   renderGoals();
+  renderWeightGoal();
   renderRewards();
+  renderDietMetrics();
+}
+
+function formatWeight(weight) {
+  return weight.toLocaleString("vi-VN", { maximumFractionDigits: 1 });
+}
+
+function renderWeightGoal() {
+  const { startingWeightKg, currentWeightKg, targetWeightKg, updatedAt } = state.weightGoal;
+  const targetGain = targetWeightKg - startingWeightKg;
+  const gained = currentWeightKg - startingWeightKg;
+  const progress = Math.min(100, Math.max(0, gained / targetGain * 100));
+  const remaining = Math.max(0, targetWeightKg - currentWeightKg);
+
+  $("#weight-current-display").textContent = `${formatWeight(currentWeightKg)} kg`;
+  $("#weight-start-display").textContent = `${formatWeight(startingWeightKg)} kg`;
+  $("#weight-target-display").textContent = `${formatWeight(targetWeightKg)} kg`;
+  $("#weight-progress-text").textContent = `Đã tăng ${formatWeight(Math.max(0, gained))} / ${formatWeight(targetGain)} kg`;
+  $("#weight-progress-track").setAttribute("aria-valuenow", String(Math.min(targetGain, Math.max(0, gained))));
+  $("#weight-progress-track").setAttribute("aria-valuemax", String(targetGain));
+  $("#weight-progress-fill").style.width = `${progress}%`;
+  $("#weight-goal-status").textContent = remaining === 0
+    ? "✓ Đã đạt mục tiêu"
+    : `Còn ${formatWeight(remaining)} kg`;
+  $("#weight-current-input").value = String(currentWeightKg);
+  $("#weight-target-input").value = String(targetWeightKg);
+
+  const updatedDate = updatedAt ? new Date(updatedAt) : null;
+  $("#weight-updated-at").textContent = updatedDate && !Number.isNaN(updatedDate.getTime())
+    ? `Cập nhật lần cuối ${new Intl.DateTimeFormat("vi-VN", { day: "numeric", month: "short", year: "numeric" }).format(updatedDate)}`
+    : "Mốc ban đầu lấy từ cân nặng bạn đã cung cấp.";
+}
+
+function renderDietMetrics() {
+  const { startingWeightKg, currentWeightKg, targetWeightKg } = state.weightGoal;
+  const bmi = currentWeightKg / (1.7 * 1.7);
+  const targetGain = targetWeightKg - startingWeightKg;
+  const weeklyGain = targetGain / 8;
+
+  $("#diet-bmi").textContent = bmi.toLocaleString("vi-VN", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  $("#diet-current-weight").textContent = `${formatWeight(currentWeightKg)} kg · 1,70 m`;
+  $("#diet-target-weight").textContent = `${formatWeight(targetWeightKg)} kg`;
+  $("#diet-target-note").textContent = `Tăng ${formatWeight(targetGain)} kg trong 2 tháng`;
+  $("#diet-protein-target").textContent = `${Math.round(currentWeightKg * 1.4)}–${Math.round(currentWeightKg * 2)} g`;
+  $("#diet-protein-note").textContent = `Mỗi ngày · khoảng 1,4–2,0 g/kg`;
+
+  const bmiNote = bmi < 18.5
+    ? `BMI ${bmi.toLocaleString("vi-VN", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} thấp hơn ngưỡng sàng lọc 18,5 ở người trưởng thành.`
+    : `BMI tham khảo hiện tại là ${bmi.toLocaleString("vi-VN", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}.`;
+  $("#diet-caution-text").textContent = `${bmiNote} Mục tiêu tăng ${formatWeight(targetGain)} kg trong 8 tuần tương đương khoảng ${weeklyGain.toLocaleString("vi-VN", { maximumFractionDigits: 2 })} kg/tuần; NHS khuyên tăng từ từ bằng cách thêm khoảng 300–500 kcal/ngày. Đây là thực đơn mẫu, không phải kê toa calorie cá nhân vì nhu cầu duy trì còn tùy khẩu phần và hoạt động thực tế. Theo dõi cân nặng trung bình mỗi tuần; trao đổi với bác sĩ/chuyên gia dinh dưỡng nếu sụt cân không chủ ý hoặc khó tăng cân.`;
 }
 
 function renderDietMenu() {
@@ -895,6 +978,40 @@ $("#goal-form").addEventListener("submit", event => {
 
 $("#goal-target").addEventListener("input", event => event.currentTarget.setCustomValidity(""));
 $("#goal-title").addEventListener("input", event => event.currentTarget.setCustomValidity(""));
+
+$("#weight-goal-form").addEventListener("submit", event => {
+  event.preventDefault();
+  const formData = new FormData(event.currentTarget);
+  const currentWeightKg = Number(formData.get("currentWeight"));
+  const targetWeightKg = Number(formData.get("targetWeight"));
+  const targetInput = $("#weight-target-input");
+
+  if (!Number.isFinite(currentWeightKg) || currentWeightKg < 20 || currentWeightKg > 300) {
+    showToast("Cân nặng hiện tại phải nằm trong khoảng 20–300 kg.");
+    return;
+  }
+  if (!Number.isFinite(targetWeightKg) || targetWeightKg <= state.weightGoal.startingWeightKg || targetWeightKg > 300) {
+    targetInput.setCustomValidity(`Mục tiêu phải lớn hơn mốc ban đầu ${formatWeight(state.weightGoal.startingWeightKg)} kg và không quá 300 kg.`);
+    targetInput.reportValidity();
+    return;
+  }
+  targetInput.setCustomValidity("");
+
+  const previousWeightGoal = { ...state.weightGoal };
+  state.weightGoal.currentWeightKg = currentWeightKg;
+  state.weightGoal.targetWeightKg = targetWeightKg;
+  state.weightGoal.updatedAt = new Date().toISOString();
+  if (!saveState()) {
+    state.weightGoal = previousWeightGoal;
+    render();
+    return;
+  }
+
+  render();
+  showToast("Đã cập nhật mục tiêu sức khỏe.");
+});
+
+$("#weight-target-input").addEventListener("input", event => event.currentTarget.setCustomValidity(""));
 
 $("#diet-previous").addEventListener("click", () => {
   dietDate.setDate(dietDate.getDate() - 1);

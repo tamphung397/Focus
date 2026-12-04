@@ -138,16 +138,50 @@
         <div class="page-view" id="goals-page" hidden>
         <section class="goals-section panel">
           <div class="section-heading">
-            <div><div class="section-kicker">ĐƯỜNG DÀI CỦA BẠN</div><h2>Mục tiêu dài hạn</h2></div>
+            <div><div class="section-kicker">TẬP TRUNG & TÍCH LŨY</div><h2>Mục tiêu Focus</h2></div>
             <button class="primary-button" id="add-goal-button"><span>＋</span> Tạo mục tiêu</button>
           </div>
-          <p class="collection-subtitle">Theo dõi tiến độ tích lũy qua nhiều phiên — mục tiêu không đặt lại mỗi ngày.</p>
+          <p class="collection-subtitle">Theo dõi XP, thời gian tập trung và số phiên hoàn thành qua nhiều ngày.</p>
           <div class="goal-list" id="goal-list"></div>
           <div class="goal-empty" id="goal-empty" hidden>
             <div class="empty-illustration">◎</div>
-            <strong>Chọn một đích đến dài hạn</strong>
+            <strong>Chọn một đích đến cho Focus</strong>
             <p>Đặt mục tiêu XP, thời gian tập trung hoặc số phiên hoàn thành. Tiến độ sẽ tự cập nhật.</p>
             <button class="text-button" id="create-first-goal">＋ Tạo mục tiêu đầu tiên</button>
+          </div>
+        </section>
+
+        <section class="health-goal-section panel">
+          <div class="section-heading">
+            <div><div class="section-kicker">SỨC KHỎE CÁ NHÂN</div><h2>Mục tiêu cân nặng</h2></div>
+            <span class="personal-goal-badge">Tách biệt khỏi Focus</span>
+          </div>
+          <p class="collection-subtitle">Cập nhật số cân thực tế để theo dõi tiến độ. Mục tiêu này không cộng XP và không ảnh hưởng đến phiên tập trung.</p>
+          <div class="weight-goal-card">
+            <div class="weight-goal-summary">
+              <div><span>MỐC BAN ĐẦU</span><strong id="weight-start-display">50 kg</strong></div>
+              <div><span>HIỆN TẠI</span><strong id="weight-current-display">50 kg</strong></div>
+              <div><span>MỤC TIÊU</span><strong id="weight-target-display">55 kg</strong></div>
+            </div>
+            <div class="goal-progress-text" id="weight-progress-text">Đã tăng 0 / 5 kg</div>
+            <div class="goal-progress-track" id="weight-progress-track" role="progressbar" aria-label="Tiến độ mục tiêu cân nặng" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0">
+              <span class="goal-progress-fill" id="weight-progress-fill"></span>
+            </div>
+            <div class="weight-goal-footer">
+              <span class="goal-status" id="weight-goal-status">Còn 5 kg</span>
+              <span id="weight-updated-at">Mốc ban đầu lấy từ cân nặng bạn đã cung cấp.</span>
+            </div>
+            <form class="weight-checkin-form" id="weight-goal-form">
+              <div>
+                <label for="weight-current-input">Cân nặng hiện tại (kg)</label>
+                <input id="weight-current-input" name="currentWeight" type="number" min="20" max="300" step="0.1" value="50" required>
+              </div>
+              <div>
+                <label for="weight-target-input">Cân nặng mục tiêu (kg)</label>
+                <input id="weight-target-input" name="targetWeight" type="number" min="20.1" max="300" step="0.1" value="55" required>
+              </div>
+              <button class="primary-button" type="submit">Lưu cập nhật</button>
+            </form>
           </div>
         </section>
 
@@ -167,15 +201,15 @@
             <h1>Ăn đủ để tăng cân khỏe mạnh</h1>
             <p class="diet-intro">Thực đơn mẫu 7 ngày, đổi món theo thứ trong tuần và bố trí bữa phụ trước/sau buổi gym lúc 18:00.</p>
             <div class="diet-metrics">
-              <article class="diet-metric"><span>BMI THAM KHẢO</span><strong>17,3</strong><small>50 kg · 1,70 m</small></article>
-              <article class="diet-metric"><span>MỤC TIÊU CÂN NẶNG</span><strong>55 kg</strong><small>Tăng 5 kg trong 2 tháng</small></article>
-              <article class="diet-metric"><span>PROTEIN THAM KHẢO</span><strong>70–100 g</strong><small>Mỗi ngày · khoảng 1,4–2,0 g/kg</small></article>
+              <article class="diet-metric"><span>BMI THAM KHẢO</span><strong id="diet-bmi">17,3</strong><small id="diet-current-weight">50 kg · 1,70 m</small></article>
+              <article class="diet-metric"><span>MỤC TIÊU CÂN NẶNG</span><strong id="diet-target-weight">55 kg</strong><small id="diet-target-note">Tăng 5 kg trong 2 tháng</small></article>
+              <article class="diet-metric"><span>PROTEIN THAM KHẢO</span><strong id="diet-protein-target">70–100 g</strong><small id="diet-protein-note">Mỗi ngày · khoảng 1,4–2,0 g/kg</small></article>
             </div>
           </section>
 
           <aside class="diet-caution" role="note">
             <strong>Lưu ý về nhịp tăng cân</strong>
-            <p>BMI 17,3 thấp hơn ngưỡng sàng lọc 18,5 ở người trưởng thành. Mục tiêu 5 kg trong 8 tuần tương đương khoảng 0,63 kg/tuần; NHS khuyên tăng từ từ bằng cách thêm khoảng 300–500 kcal/ngày. Đây là thực đơn mẫu, không phải kê toa calorie cá nhân vì nhu cầu duy trì còn tùy khẩu phần và hoạt động thực tế. Theo dõi cân nặng trung bình mỗi tuần; trao đổi với bác sĩ/chuyên gia dinh dưỡng nếu sụt cân không chủ ý hoặc khó tăng cân.</p>
+            <p id="diet-caution-text">BMI 17,3 thấp hơn ngưỡng sàng lọc 18,5 ở người trưởng thành. Mục tiêu 5 kg trong 8 tuần tương đương khoảng 0,63 kg/tuần; NHS khuyên tăng từ từ bằng cách thêm khoảng 300–500 kcal/ngày.</p>
           </aside>
 
           <section class="meal-plan panel" aria-labelledby="diet-plan-title">
